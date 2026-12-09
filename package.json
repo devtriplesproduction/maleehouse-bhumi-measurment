@@ -1,6 +1,6 @@
 {
   "name": "maleehouse-bhumi-measurement",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
@@ -127,7 +127,7 @@
       "icon": "electron/icon.png"
     },
     "nsis": {
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "MaleeHouse-Bhumi-Measurement-Setup-${version}.${ext}"
     }
   }
 }

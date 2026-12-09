@@ -8,6 +8,8 @@ export const PRE_OPS_STATUSES = [
   'lead',
   'lead_created',
   'requirement_gathering',
+  'quotation_requested',
+  'quotation_sent',
   'payment_pending',
   'payment_done',
   'ready_for_dispatch',

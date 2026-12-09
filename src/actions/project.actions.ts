@@ -78,7 +78,9 @@ export async function createProjectAction(payload: CreateProjectInput): Promise<
     const calculatedGstAmount = Math.round((baseCommercialAmount * gstRate) / 100);
     const totalContractAmount = baseCommercialAmount + calculatedGstAmount;
 
-    const initialStatus = totalContractAmount > 0 ? 'payment_pending' : 'lead_created';
+    const initialStatus = profile.role === 'accountant'
+      ? 'quotation_requested'
+      : (totalContractAmount > 0 ? 'payment_pending' : 'lead_created');
     const bankAccountId = validatedFields.data.bank_account_id || null;
     const paymentMethod = validatedFields.data.payment_method || 'bank_transfer';
 

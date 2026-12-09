@@ -37,8 +37,9 @@ interface ProjectsTableProps {
 }
 
 const statusConfig: Record<string, { label: string; dotColor: string; badgeClass: string }> = {
-  lead_created:     { label: 'Lead',           dotColor: 'bg-indigo-500',  badgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20' },
-  payment_pending:  { label: 'Awaiting Payment',dotColor: 'bg-amber-500',   badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20' },
+  lead_created:        { label: 'Lead',                dotColor: 'bg-indigo-500',  badgeClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20' },
+  quotation_requested: { label: 'Quotation Requested', dotColor: 'bg-amber-500',   badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20' },
+  payment_pending:     { label: 'Awaiting Payment',    dotColor: 'bg-amber-500',   badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20' },
   payment_done:     { label: 'Paid',            dotColor: 'bg-emerald-500', badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20' },
   project_created:  { label: 'Started',         dotColor: 'bg-purple-500',  badgeClass: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20' },
   data_collection:  { label: 'Data Collection', dotColor: 'bg-sky-500',     badgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20' },

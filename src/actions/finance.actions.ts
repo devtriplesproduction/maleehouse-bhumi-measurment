@@ -307,7 +307,7 @@ export async function logPaymentAction(payload: CreatePaymentInput): Promise<Act
     
     // Only update to payment_pending if the project is in its early stages
     const { data: currentProject } = await supabase.from('projects').select('status').eq('id', payload.project_id).single();
-    if (currentProject && ['lead', 'lead_created', 'requirement_gathering', 'payment_pending'].includes(currentProject.status)) {
+    if (currentProject && ['lead', 'lead_created', 'requirement_gathering', 'quotation_requested', 'quotation_sent', 'payment_pending'].includes(currentProject.status)) {
       await updateProjectStageAction(payload.project_id, 'payment_pending', 'Payment manually logged.');
     }
 
@@ -449,7 +449,7 @@ export async function verifyPaymentAction(paymentId: string, status: 'verified' 
       const { data: project } = await supabase.from('projects').select('status, is_frozen, freeze_reason').eq('id', payment.project_id).single();
 
       // Early commercial stages → ready_for_dispatch (then auto-dispatch to ops)
-      const earlyCommercial = ['lead', 'lead_created', 'requirement_gathering', 'payment_pending', 'payment_done'];
+      const earlyCommercial = ['lead', 'lead_created', 'requirement_gathering', 'quotation_requested', 'quotation_sent', 'payment_pending', 'payment_done'];
       if (isActivationGatePaid || !project || earlyCommercial.includes(project.status)) {
         const stageRes = await updateProjectStageAction(payment.project_id, 'ready_for_dispatch', 'Payment verified. Project ready for dispatch.');
         if (stageRes?.success) {
@@ -1200,7 +1200,7 @@ export async function updateMilestoneStatusAction(
         .eq('id', milestone.project_id)
         .single();
 
-      const earlyCommercial = ['lead', 'lead_created', 'requirement_gathering', 'payment_pending', 'payment_done'];
+      const earlyCommercial = ['lead', 'lead_created', 'requirement_gathering', 'quotation_requested', 'quotation_sent', 'payment_pending', 'payment_done'];
       if (milestone.is_activation_gate || !project || earlyCommercial.includes(project.status)) {
         await updateProjectStageAction(milestone.project_id, 'ready_for_dispatch', comment || 'Activation gate milestone marked as paid. Project ready for dispatch.');
       } else if (

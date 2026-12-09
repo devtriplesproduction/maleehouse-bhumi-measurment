@@ -1,6 +1,6 @@
 {
   "name": "maleehouse-bhumi-measurement",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
@@ -79,7 +79,7 @@
     "typescript": "^5"
   },
   "build": {
-    "appId": "com.maleehouse.bhumimeasurement",
+    "appId": "com.maleehouse.bhumimeasurement.local",
     "productName": "MaleeHouse Bhumi Measurement",
     "icon": "electron/icon.png",
     "afterPack": "./scripts/after-pack.cjs",
@@ -127,7 +127,8 @@
       "icon": "electron/icon.png"
     },
     "nsis": {
-      "artifactName": "MaleeHouse-Bhumi-Measurement-Setup-${version}.${ext}"
+      "artifactName": "MaleeHouse-Bhumi-Measurement-Setup-${version}.${ext}",
+      "differentialPackage": false
     }
   }
 }

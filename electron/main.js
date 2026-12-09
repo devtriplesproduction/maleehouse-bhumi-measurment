@@ -198,6 +198,7 @@ function buildMenu(dataDir) {
 function setupAutoUpdater() {
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.disableDifferentialDownload = true;
   let lastStatus = { status: 'idle' };
 
   const sendStatus = (payload) => {
@@ -274,6 +275,7 @@ function setupAutoUpdater() {
       return { ok: false, error: 'Not packaged.' };
     }
     try {
+      sendStatus({ status: 'downloading', progress: 0 });
       await autoUpdater.downloadUpdate();
       return { ok: true };
     } catch (err) {

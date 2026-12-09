@@ -99,7 +99,20 @@ export function CompulsoryUpdateDialog() {
   const handleDownload = async () => {
     const bridge = window.electronUpdater;
     if (!bridge) return;
-    await bridge.downloadUpdate();
+    setUpdaterState((prev) => ({
+      ...prev,
+      status: "downloading",
+      progress: 0,
+      error: undefined,
+    }));
+    const res = await bridge.downloadUpdate();
+    if (res && !res.ok && res.error) {
+      setUpdaterState((prev) => ({
+        ...prev,
+        status: "error",
+        error: res.error,
+      }));
+    }
   };
 
   const handleInstall = async () => {

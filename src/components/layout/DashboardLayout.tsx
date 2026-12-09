@@ -13,6 +13,7 @@ import { EngineerSidebar } from "@/components/layout/sidebars/EngineerSidebar";
 import { HRSidebar } from "@/components/layout/sidebars/HRSidebar";
 import { DeveloperSidebar } from "@/components/layout/sidebars/DeveloperSidebar";
 import { BirthdayNotifier } from "@/components/modules/BirthdayNotifier";
+import { CompulsoryUpdateDialog } from "@/components/modules/CompulsoryUpdateDialog";
 
 import DashboardLoading from "@/app/(modules)/loading";
 
@@ -56,6 +57,7 @@ export function DashboardLayout({
           <RealtimeProvider>
             <Topbar />
             <BirthdayNotifier initialBirthdays={initialBirthdays} />
+            <CompulsoryUpdateDialog />
             <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 pt-2 md:px-6 md:pb-6 lg:px-8 lg:pb-8 lg:pt-4">
               <div className="max-w-[1600px] w-full h-full">
                 {children}

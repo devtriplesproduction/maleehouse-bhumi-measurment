@@ -33,7 +33,6 @@ const adminLinks = [
     icon: Building2,
     subLinks: [
       { title: "Employees", href: "/admin/users", icon: Users },
-      { title: "Departments", href: "/admin/hr/employees", icon: UserCheck },
     ],
   },
   {

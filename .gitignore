@@ -38,6 +38,8 @@ tsc-output.log
 *.tsbuildinfo
 
 # Build and Release
+dist/
+.local-data-dir
 release/
 release-build/
 *.zip

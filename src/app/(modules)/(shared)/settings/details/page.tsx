@@ -1,5 +1,6 @@
 import { getCompanySettingsAction } from "@/actions/settings.actions";
 import { CompanySettingsForm } from "@/components/settings/CompanySettingsForm";
+import { SoftwareUpdateCard } from "@/components/modules/SoftwareUpdateCard";
 import { getUserProfileAction } from "@/actions/auth.actions";
 import { redirect } from "next/navigation";
 import { Building2 } from "lucide-react";
@@ -35,6 +36,7 @@ export default async function CompanyDetailsSettingsPage() {
       </div>
 
       <CompanySettingsForm initialSettings={initialSettings} canEdit={canEdit} activeTab="details" />
+      <SoftwareUpdateCard />
     </div>
   );
 }

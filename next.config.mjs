@@ -1,14 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   optimizeFonts: false,
   poweredByHeader: false,
   compress: true,
   experimental: {
-    serverComponentsExternalPackages: ['@react-pdf/renderer'],
+    serverComponentsExternalPackages: ['@react-pdf/renderer', 'sql.js'],
     serverActions: {
       // Large enough for file metadata / modest uploads; not unlimited
       bodySizeLimit: '50mb',
-      allowedOrigins: ['192.168.1.100:3000', 'localhost:3000'],
     },
   },
   async headers() {
@@ -37,10 +37,6 @@ const nextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
-          },
-          {
-            key: 'Strict-Transport-Security',
-            value: 'max-age=63072000; includeSubDomains; preload',
           },
           { key: 'Content-Security-Policy', value: csp },
         ],

@@ -5,6 +5,7 @@ import UpdatePasswordClient from "./UpdatePasswordClient";
 import ActiveSessionsClient from "./ActiveSessionsClient";
 import IDCardClient from "./IDCardClient";
 import { getCompanySettingsAction } from "@/actions/settings.actions";
+import { SoftwareUpdateCard } from "@/components/modules/SoftwareUpdateCard";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function ProfilePage() {
             </div>
 
             {/* ── Security Protocol Section ── */}
-            <div className="w-full max-w-lg mx-auto lg:mx-0">
+            <div className="w-full max-w-lg mx-auto lg:mx-0 space-y-6">
                <div className="glass-card p-8 border-white/10 bg-indigo-500/[0.02] space-y-8">
                   <div className="space-y-4">
                      <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500 border border-amber-500/20">
@@ -49,6 +50,8 @@ export default async function ProfilePage() {
                      <ActiveSessionsClient />
                   </div>
                </div>
+
+               <SoftwareUpdateCard />
             </div>
          </div>
 

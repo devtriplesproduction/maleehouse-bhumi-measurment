@@ -1,12 +1,17 @@
 {
-  "name": "survey-workflow-management",
-  "version": "0.1.0",
+  "name": "maleehouse-bhumi-measurement",
+  "version": "0.1.1",
   "private": true,
+  "main": "electron/main.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "electron:prepare": "npm run build && node scripts/prepare-electron.mjs",
+    "electron:start": "electron .",
+    "electron:build": "npm run electron:prepare && electron-builder --win",
+    "electron:release": "npm run electron:prepare && electron-builder --win --publish always",
     "verify:migrations": "node -r dotenv/config scripts/verify-prod-migrations.mjs dotenv_config_path=.env.local",
     "apply:migrations": "node -r dotenv/config scripts/apply-pending-migrations.mjs dotenv_config_path=.env.local",
     "smoke:prod": "node scripts/production-smoke.mjs",
@@ -28,6 +33,7 @@
     "date-fns": "^4.4.0",
     "disposable-email-domains": "^1.0.62",
     "dotenv": "^17.4.2",
+    "electron-updater": "^6.8.11",
     "framer-motion": "^11.18.2",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
@@ -44,6 +50,7 @@
     "react-phone-number-input": "^3.4.17",
     "recharts": "^3.9.0",
     "sonner": "^2.0.7",
+    "sql.js": "^1.17.0",
     "tailwind-merge": "^2.2.2",
     "uuid": "^14.0.1",
     "xlsx": "^0.18.5",
@@ -56,9 +63,12 @@
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "@types/sql.js": "^1.16.1",
     "@types/uuid": "^9.0.7",
     "@typescript-eslint/parser": "^8.64.0",
     "autoprefixer": "^10.0.1",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
     "eslint": "^8",
     "eslint-config-next": "14.2.35",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -67,5 +77,57 @@
     "tailwindcss": "^3.3.0",
     "ts-node": "^10.9.2",
     "typescript": "^5"
+  },
+  "build": {
+    "appId": "com.maleehouse.bhumimeasurement",
+    "productName": "MaleeHouse Bhumi Measurement",
+    "icon": "electron/icon.png",
+    "afterPack": "./scripts/after-pack.cjs",
+    "files": [
+      "electron/**/*",
+      "package.json",
+      "!node_modules/**/*",
+      "node_modules/builder-util-runtime/**/*",
+      "node_modules/debug/**/*",
+      "node_modules/electron-updater/**/*",
+      "node_modules/fs-extra/**/*",
+      "node_modules/graceful-fs/**/*",
+      "node_modules/js-yaml/**/*",
+      "node_modules/jsonfile/**/*",
+      "node_modules/lazy-val/**/*",
+      "node_modules/lodash.escaperegexp/**/*",
+      "node_modules/lodash.isequal/**/*",
+      "node_modules/ms/**/*",
+      "node_modules/sax/**/*",
+      "node_modules/semver/**/*",
+      "node_modules/tiny-typed-emitter/**/*",
+      "node_modules/universalify/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "devtriplesproduction",
+        "repo": "maleehouse-bhumi-measurment",
+        "releaseType": "release"
+      }
+    ],
+    "extraResources": [
+      {
+        "from": ".next/standalone",
+        "to": "standalone",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "electron/icon.png"
+    },
+    "nsis": {
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    }
   }
 }

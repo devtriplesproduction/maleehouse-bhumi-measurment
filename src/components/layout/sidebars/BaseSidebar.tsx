@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, LogOut, User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Scrollbar } from "@/components/ui/scrollbar";
 import { useUser } from "@/hooks/useUser";
 import { useSidebarStore } from "@/store/useSidebarStore";
 
@@ -76,7 +77,7 @@ export function BaseSidebar({ links }: BaseSidebarProps) {
         </div>
 
         {/* ── Navigation ── */}
-        <nav className="flex-1 overflow-y-auto no-scrollbar py-4 px-3 space-y-0.5">
+        <Scrollbar as="nav" variant="custom" className="flex-1 py-4 px-3 space-y-0.5">
           {links.map((link, idx) => {
             if (link.isSeparator) {
               return (
@@ -171,7 +172,7 @@ export function BaseSidebar({ links }: BaseSidebarProps) {
               </Link>
             );
           })}
-        </nav>
+        </Scrollbar>
 
         {/* ── Profile & Sign Out ── */}
         <div className="p-4 border-t border-slate-200 dark:border-white/10 space-y-1">

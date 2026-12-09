@@ -33,9 +33,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          repository: devtriplesproduction/maleehouse-bhumi-releases
-          token: ${{ secrets.RELEASES_TOKEN }}
           files: |
             dist/*.exe
             dist/*.exe.blockmap
             dist/latest.yml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

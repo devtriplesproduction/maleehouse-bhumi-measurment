@@ -1,6 +1,6 @@
 {
   "name": "maleehouse-bhumi-measurement",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
@@ -107,7 +107,7 @@
       {
         "provider": "github",
         "owner": "devtriplesproduction",
-        "repo": "maleehouse-bhumi-releases",
+        "repo": "maleehouse-bhumi-measurment",
         "releaseType": "release"
       }
     ],

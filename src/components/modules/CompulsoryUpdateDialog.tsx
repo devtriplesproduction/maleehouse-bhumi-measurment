@@ -23,6 +23,7 @@ function formatError(raw?: string): string {
   if (!raw) return "Unable to download update. Please check your connection.";
   if (
     raw.includes("ERR_INTERNET_DISCONNECTED") ||
+    raw.includes("ERR_CONNECTION_RESET") ||
     raw.includes("ENOTFOUND") ||
     raw.includes("ETIMEDOUT")
   ) {

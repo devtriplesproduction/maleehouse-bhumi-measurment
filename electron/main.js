@@ -1,10 +1,14 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, net: electronNet } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
-const { fork } = require('child_process');
+const crypto = require('crypto');
+const semver = require('semver');
+const { fork, execFile } = require('child_process');
+
+const RELEASE_BASE_URL = 'https://github.com/devtriplesproduction/maleehouse-bhumi-measurment/releases/latest/download';
 
 let mainWindow = null;
 let serverProcess = null;
@@ -85,6 +89,61 @@ function waitForServer(url, timeoutMs = 30000) {
   });
 }
 
+function getBundleDir() {
+  return path.join(app.getPath('userData'), 'app-bundle');
+}
+
+function getPackagedStandaloneDir() {
+  return path.join(process.resourcesPath, 'standalone');
+}
+
+function getPackagedShellHash() {
+  try {
+    const manifestPath = path.join(getPackagedStandaloneDir(), 'shell-manifest.json');
+    if (!fs.existsSync(manifestPath)) return null;
+    const data = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    return data?.shellHash || null;
+  } catch {
+    return null;
+  }
+}
+
+function getActiveBundleMeta() {
+  if (!app.isPackaged) return null;
+  try {
+    const metaPath = path.join(getBundleDir(), 'bundle-meta.json');
+    if (!fs.existsSync(metaPath)) return null;
+    const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+    const packagedHash = getPackagedShellHash();
+    if (
+      meta?.version &&
+      meta?.shellHash &&
+      packagedHash &&
+      meta.shellHash === packagedHash &&
+      semver.valid(meta.version) &&
+      semver.valid(app.getVersion()) &&
+      semver.gt(meta.version, app.getVersion()) &&
+      fs.existsSync(path.join(getBundleDir(), 'server.js'))
+    ) {
+      return meta;
+    }
+  } catch {
+    // ignore corrupt bundle meta
+  }
+  return null;
+}
+
+function getEffectiveVersion() {
+  const meta = getActiveBundleMeta();
+  return meta ? meta.version : app.getVersion();
+}
+
+function getStandaloneDir(isDev) {
+  if (isDev) return path.join(__dirname, '..', '.next', 'standalone');
+  const meta = getActiveBundleMeta();
+  return meta ? getBundleDir() : getPackagedStandaloneDir();
+}
+
 async function startNextServer(dataDir) {
   const isDev = !app.isPackaged;
   if (isDev && process.env.ELECTRON_DEV_URL) {
@@ -92,9 +151,7 @@ async function startNextServer(dataDir) {
   }
 
   const port = await findFreePort();
-  const standaloneDir = isDev
-    ? path.join(__dirname, '..', '.next', 'standalone')
-    : path.join(process.resourcesPath, 'standalone');
+  const standaloneDir = getStandaloneDir(isDev);
   const serverEntry = path.join(standaloneDir, 'server.js');
 
   if (!fs.existsSync(serverEntry)) {
@@ -195,11 +252,82 @@ function buildMenu(dataDir) {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+function extractZip(zipPath, destDir) {
+  return new Promise((resolve, reject) => {
+    execFile('tar', ['-xf', zipPath, '-C', destDir], (err, _stdout, stderr) => {
+      if (err) reject(new Error(stderr || err.message));
+      else resolve();
+    });
+  });
+}
+
+async function downloadDeltaBundle(manifest, sendStatus) {
+  const userData = app.getPath('userData');
+  const zipPath = path.join(userData, 'app-bundle-download.zip');
+  const stagingDir = path.join(userData, 'app-bundle-staging');
+  const bundleDir = getBundleDir();
+
+  const url = `${RELEASE_BASE_URL}/${manifest.coreZip}`;
+  const res = await electronNet.fetch(url);
+  if (!res.ok || !res.body) {
+    throw new Error(`Failed to download update bundle (${res.status})`);
+  }
+
+  const total = Number(res.headers.get('content-length') || manifest.coreSize || 0);
+  let transferred = 0;
+  const hasher = crypto.createHash('sha256');
+  const fileStream = fs.createWriteStream(zipPath);
+
+  try {
+    const reader = res.body.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const buf = Buffer.from(value);
+      hasher.update(buf);
+      fileStream.write(buf);
+      transferred += buf.length;
+      const progress = total > 0 ? Math.min(99, Math.round((transferred / total) * 100)) : 0;
+      sendStatus({ status: 'downloading', progress, transferred, total });
+    }
+  } finally {
+    await new Promise((resolve) => fileStream.end(resolve));
+  }
+
+  const actualSha = hasher.digest('hex');
+  if (manifest.coreSha256 && actualSha !== manifest.coreSha256) {
+    fs.rmSync(zipPath, { force: true });
+    throw new Error('Downloaded update bundle failed integrity check.');
+  }
+
+  fs.rmSync(stagingDir, { recursive: true, force: true });
+  fs.mkdirSync(stagingDir, { recursive: true });
+  await extractZip(zipPath, stagingDir);
+  fs.rmSync(zipPath, { force: true });
+
+  const packagedModules = path.join(getPackagedStandaloneDir(), 'node_modules');
+  const stagedModules = path.join(stagingDir, 'node_modules');
+  if (fs.existsSync(packagedModules) && !fs.existsSync(stagedModules)) {
+    fs.symlinkSync(packagedModules, stagedModules, 'junction');
+  }
+
+  fs.writeFileSync(
+    path.join(stagingDir, 'bundle-meta.json'),
+    JSON.stringify({ version: manifest.version, shellHash: manifest.shellHash }, null, 2),
+    'utf8'
+  );
+
+  fs.rmSync(bundleDir, { recursive: true, force: true });
+  fs.renameSync(stagingDir, bundleDir);
+}
+
 function setupAutoUpdater() {
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.disableDifferentialDownload = true;
   let lastStatus = { status: 'idle' };
+  let pendingDeltaManifest = null;
+  let pendingDeltaReady = false;
 
   const sendStatus = (payload) => {
     lastStatus = payload;
@@ -251,16 +379,42 @@ function setupAutoUpdater() {
     });
   });
 
-  ipcMain.handle('updater:get-version', () => app.getVersion());
-  ipcMain.handle('updater:get-status', () => lastStatus);
-
-  ipcMain.handle('updater:check', async () => {
+  const runUpdateCheck = async () => {
     if (!app.isPackaged) {
       const msg = 'Software updates are only available in the installed desktop (.exe) app.';
       sendStatus({ status: 'error', error: msg });
       return { ok: false, error: msg };
     }
     try {
+      sendStatus({ status: 'checking' });
+      const currentVer = getEffectiveVersion();
+      const packagedHash = getPackagedShellHash();
+
+      if (packagedHash) {
+        try {
+          const res = await electronNet.fetch(`${RELEASE_BASE_URL}/bundle-manifest.json`);
+          if (res.ok) {
+            const manifest = await res.json();
+            if (manifest?.version && semver.valid(manifest.version)) {
+              if (!semver.gt(manifest.version, currentVer)) {
+                pendingDeltaManifest = null;
+                sendStatus({ status: 'not-available', version: currentVer });
+                return { ok: true, version: currentVer };
+              }
+              if (manifest.shellHash === packagedHash && manifest.coreZip) {
+                pendingDeltaManifest = manifest;
+                pendingDeltaReady = false;
+                sendStatus({ status: 'available', version: manifest.version });
+                return { ok: true, version: manifest.version };
+              }
+            }
+          }
+        } catch (deltaCheckErr) {
+          logToFile(`[Delta Check Fallback] ${deltaCheckErr?.message || deltaCheckErr}`);
+        }
+      }
+
+      pendingDeltaManifest = null;
       const result = await autoUpdater.checkForUpdates();
       return { ok: true, version: result?.updateInfo?.version };
     } catch (err) {
@@ -268,7 +422,11 @@ function setupAutoUpdater() {
       sendStatus({ status: 'error', error: msg });
       return { ok: false, error: msg };
     }
-  });
+  };
+
+  ipcMain.handle('updater:get-version', () => getEffectiveVersion());
+  ipcMain.handle('updater:get-status', () => lastStatus);
+  ipcMain.handle('updater:check', runUpdateCheck);
 
   ipcMain.handle('updater:download', async () => {
     if (!app.isPackaged) {
@@ -276,6 +434,12 @@ function setupAutoUpdater() {
     }
     try {
       sendStatus({ status: 'downloading', progress: 0 });
+      if (pendingDeltaManifest) {
+        await downloadDeltaBundle(pendingDeltaManifest, sendStatus);
+        pendingDeltaReady = true;
+        sendStatus({ status: 'downloaded', version: pendingDeltaManifest.version });
+        return { ok: true };
+      }
       await autoUpdater.downloadUpdate();
       return { ok: true };
     } catch (err) {
@@ -290,8 +454,15 @@ function setupAutoUpdater() {
       serverProcess.kill();
       serverProcess = null;
     }
+    if (pendingDeltaReady) {
+      app.relaunch();
+      app.exit(0);
+      return;
+    }
     autoUpdater.quitAndInstall(false, true);
   });
+
+  return runUpdateCheck;
 }
 
 async function createWindow() {
@@ -344,18 +515,20 @@ async function createWindow() {
     dialog.showErrorBox('Startup Error', err.message || String(err));
   }
 
-  if (app.isPackaged) {
+  if (app.isPackaged && runUpdateCheckFn) {
     setTimeout(() => {
-      autoUpdater.checkForUpdates().catch(() => {});
+      runUpdateCheckFn().catch(() => {});
     }, 3000);
     setInterval(() => {
-      autoUpdater.checkForUpdates().catch(() => {});
+      runUpdateCheckFn().catch(() => {});
     }, 30 * 60 * 1000);
   }
 }
 
+let runUpdateCheckFn = null;
+
 app.whenReady().then(() => {
-  setupAutoUpdater();
+  runUpdateCheckFn = setupAutoUpdater();
   createWindow();
 });
 
